@@ -288,6 +288,7 @@ then
     git config --global bash.showUntrackedFiles "$SHOW_UNTRACKED" || exit 1
     bashrc_source ".git-prompt.bash"
     bashrc_source ".git-script-extras.bash"
+    cp gitk ~/.config/git/gitk
 fi
 
 # Only change Git's global ignore path when the user chooses to install the file.
