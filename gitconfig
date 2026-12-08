@@ -26,10 +26,10 @@
 
     #Show the root directory of your current git repository (useful for some scripts)
     root = rev-parse --show-toplevel
-    #Simple command to explicitly un-add changes that have been staged
+    #Stage changes (the counterpart of unstage)
     stage = add
+    #Explicitly un-add changes that have been staged
     unstage = reset --
-    ls-staged = diff --cached
     recommit = commit -C HEAD@{1}
     cane = commit --amend --no-edit
     #Show the most recent commit with a summary of the files it changed

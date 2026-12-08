@@ -67,7 +67,6 @@ Defined in `gitconfig`:
 | `graph` | `log --oneline --date-order --graph --all --decorate` |
 | `root` | `rev-parse --show-toplevel` |
 | `stage` / `unstage` | `add` / `reset --` |
-| `ls-staged` | `diff --cached` |
 | `recommit` | `commit -C HEAD@{1}` |
 | `cane` | `commit --amend --no-edit` |
 | `last` | `log -1 --stat` |
