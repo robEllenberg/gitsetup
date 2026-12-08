@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-cd `git root`
-for f in `find -name "*.orig"`
-do 
-    echo "Deleting $f"
-    rm $f
-done
-
+# Delete leftover *.orig files (from merge tools) under the repo root.
+# Note: .gitconfig_template sets mergetool.keepBackup=false, so new merges
+# shouldn't create these anymore.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+find . -name .git -prune -o -type f -name '*.orig' -exec rm -v -- {} +

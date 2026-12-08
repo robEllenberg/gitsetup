@@ -55,6 +55,7 @@
   tool = bcompare
 [mergetool]
   prompt = false
+  keepBackup = false
 
 [mergetool "bcompare"]
   trustExitCode = true
