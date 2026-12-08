@@ -80,18 +80,33 @@ function readData(){
         GITEDITOR=$EDITOR_ANSWER
     fi
 
-    echo -e "\nA .gitignore file in your home folder tells git to ignore\nfiles that shouldn't be added to a repository."
-    if [[ -f ~/.gitignore ]] && ! cmp -s ~/.gitignore "$REPO_DIR/gitignore"
+    echo -e "\nA global ignore file tells git to ignore\nfiles that shouldn't be added to a repository."
+    local ACTIVE_IGNORE
+    ACTIVE_IGNORE=$(git config --global --includes --path --get core.excludesfile)
+    if [[ -z $ACTIVE_IGNORE && -f ${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore ]]
+    then
+        ACTIVE_IGNORE=${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore
+    fi
+
+    if [[ -n $ACTIVE_IGNORE && $ACTIVE_IGNORE != ~/.gitignore ]]
+    then
+        echo "Git is using $ACTIVE_IGNORE. Installing the bundled file will switch Git to ~/.gitignore."
+        GITIGNORE_DEFAULT='N'
+    elif [[ -f ~/.gitignore ]] && ! cmp -s ~/.gitignore "$REPO_DIR/gitignore"
     then
         # Don't default to replacing a file you may have customised
         echo "Your existing ~/.gitignore differs from the included one."
         GITIGNORE_DEFAULT='N'
-        GITIGNORE_HINT='[y/N]'
     else
         GITIGNORE_DEFAULT='Y'
+    fi
+    if [[ $GITIGNORE_DEFAULT == 'N' ]]
+    then
+        GITIGNORE_HINT='[y/N]'
+    else
         GITIGNORE_HINT='[Y/n]'
     fi
-    read -r -p "Install included .gitignore as ~/.gitignore (existing one is backed up)? $GITIGNORE_HINT:" GITIGNORE_BASIC
+    read -r -p "Install and use ~/.gitignore (existing one is backed up)? $GITIGNORE_HINT:" GITIGNORE_BASIC
     if [[ ${#GITIGNORE_BASIC} == 0 ]]
     then
         GITIGNORE_BASIC=$GITIGNORE_DEFAULT
@@ -246,23 +261,18 @@ then
     bashrc_source ".git-script-extras.bash"
 fi
 
-# Global ignore file. The shared gitconfig makes git read ~/.gitignore, so
-# installing the defaults is just a copy. A differing existing file is backed
-# up first. (Declining leaves ~/.gitignore alone for you to maintain.)
+# Only change Git's global ignore path when the user chooses to install the file.
 if [[ $GITIGNORE_BASIC == 'Y' || $GITIGNORE_BASIC == 'y' ]]
 then
     if [[ -f ~/.gitignore ]] && ! cmp -s ~/.gitignore "$REPO_DIR/gitignore"
     then
         echo "Existing ~/.gitignore saved as ~/.gitignore$BACKUP_SUFFIX"
-        cp ~/.gitignore ~/.gitignore"$BACKUP_SUFFIX"
+        cp ~/.gitignore ~/.gitignore"$BACKUP_SUFFIX" || exit 1
     fi
-    cp "$REPO_DIR/gitignore" ~/.gitignore
-fi
-# Intermediate versions pointed core.excludesfile at the repo copy; that would
-# override the shared setting above, so drop it.
-if [[ "$(git config --global --get core.excludesfile)" == "$REPO_DIR/gitignore" ]]
-then
-    git config --global --unset core.excludesfile
+    cp "$REPO_DIR/gitignore" ~/.gitignore || exit 1
+    # Git expands the tilde when it reads the setting.
+    # shellcheck disable=SC2088
+    git config --global core.excludesfile '~/.gitignore' || exit 1
 fi
 
 hline

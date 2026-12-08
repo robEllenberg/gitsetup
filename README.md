@@ -2,8 +2,8 @@
 
 Shared git configuration, aliases, helper scripts, bash prompt and completion.
 
-Nothing is copied into your home directory: `setup` points git and your
-`~/.bashrc` at files in this repo, so a `git pull` here updates everything.
+`setup` points git and your `~/.bashrc` at files in this repo, so a `git pull`
+updates the shared config and scripts. The optional global ignore file is copied.
 
 ## Install
 
@@ -24,10 +24,11 @@ git clone <this repo> ~/gitsetup
    replaced.
 4. Asks whether to use Beyond Compare as the diff/merge tool (defaulting to
    yes only if `bcompare` is installed) and includes `gitconfig.bcompare` if so.
-5. Optionally copies `gitignore` to `~/.gitignore`, which the shared config
-   makes git read. A differing existing file is backed up first, and `setup`
-   defaults to *not* replacing it, so personal additions made there survive
-   reruns.
+5. Optionally copies `gitignore` to `~/.gitignore` and sets `core.excludesfile`
+   in your global Git config. A differing `~/.gitignore` is backed up first.
+   Setup defaults to keeping your current file when it differs or Git is using
+   another global ignore file. If a previous install relied on the shared
+   `core.excludesfile` setting, rerun setup and opt in to keep using `~/.gitignore`.
 6. Adds `source` lines for `.git-prompt.bash` and `.git-script-extras.bash` to
    `~/.bashrc` (not done on Windows/MinGW). The first gives a colored prompt
    with git status. It keeps the chroot/container name and xterm window title
