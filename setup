@@ -12,6 +12,8 @@ set -u
 FULLNAME=''
 EMAIL=''
 BCOMPARE=''
+GITEDITOR=''
+EDITOR_ASKED=false
 
 #Work from the repo directory regardless of where we were invoked
 cd "$(dirname "$0")" || exit 1
@@ -62,6 +64,24 @@ function readData(){
     easyread "Please enter your full name" "$FULLNAME";FULLNAME=$REPLY
     easyread "Please enter your email address" "$EMAIL";EMAIL=$REPLY
     
+    # Editor for commit messages, interactive rebase etc. Stored in your own
+    # ~/.gitconfig; if unset, git falls back to $VISUAL / $EDITOR. Start from
+    # the current setting (only on the first pass, so later passes keep edits).
+    if [[ $EDITOR_ASKED == false ]]
+    then
+        GITEDITOR=$(git config --global --get core.editor)
+        EDITOR_ASKED=true
+    fi
+    local EDITOR_ANSWER
+    read -r -p "Editor for git (e.g. vim, nano) [${GITEDITOR:-use \$VISUAL/\$EDITOR}], '-' to clear: " EDITOR_ANSWER
+    if [[ $EDITOR_ANSWER == '-' ]]
+    then
+        GITEDITOR=''
+    elif [[ -n $EDITOR_ANSWER ]]
+    then
+        GITEDITOR=$EDITOR_ANSWER
+    fi
+
     echo -e "\nA global ignore file tells git to ignore files that shouldn't be added\nto any repository. The included one lives in this repo (so updates apply\nautomatically); otherwise git uses your own ~/.gitignore."
     read -r -p "Use included global ignore file? [Y/n]:" GITIGNORE_BASIC
     if [[ ${#GITIGNORE_BASIC} == 0 ]]
@@ -88,6 +108,7 @@ function readData(){
     echo "Your information as entered is as follows:"
     echo "Author Name         : $FULLNAME"
     echo "Email               : $EMAIL"
+    echo "Git editor          : ${GITEDITOR:-(use \$VISUAL/\$EDITOR)}"
     echo "Use included ignore : $GITIGNORE_BASIC"
     echo "Use Beyond Compare  : $BCOMPARE"
     read -r -p 'Are these correct? [Y/n]:' DATAOK
@@ -201,6 +222,12 @@ else
 fi
 git config --global user.name "$FULLNAME"
 git config --global user.email "$EMAIL"
+if [[ -n $GITEDITOR ]]
+then
+    git config --global core.editor "$GITEDITOR"
+else
+    git config --global --unset core.editor 2>/dev/null
+fi
 
 # Setup Git Prompt (ignore for windows). This colored prompt showes
 # useful information, like repo status.

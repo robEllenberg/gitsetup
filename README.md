@@ -15,7 +15,9 @@ git clone <this repo> ~/gitsetup
 `setup` is interactive and safe to re-run. It:
 
 1. Optionally installs recommended packages (`apt-get`, non-MinGW only).
-2. Asks for your name and email and stores them with `git config --global`.
+2. Asks for your name, email and (optionally) the editor git should use, and
+   stores them with `git config --global`. Leaving the editor blank makes git
+   use `$VISUAL` / `$EDITOR`.
 3. Adds `[include] path = <repo>/gitconfig` to the top of `~/.gitconfig`, so
    anything personal in `~/.gitconfig` overrides the shared settings. An old
    generated `~/.gitconfig` is backed up as `~/.gitconfig.old.<timestamp>` and
