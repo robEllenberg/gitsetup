@@ -6,14 +6,18 @@
 # Author: Robert W. Ellenberg
 ############################################################################
 
+set -u
+
 #Initialization of misc vars and flags
+FULLNAME=''
+EMAIL=''
 
 #Work from the repo directory regardless of where we were invoked
 cd "$(dirname "$0")" || exit 1
 REPO_DIR=$(pwd)
 
 #Check if working in Mingw32 windows environment vs. linux or mac
-MINGW_STRING=`uname | grep "MINGW"`
+MINGW_STRING=$(uname | grep "MINGW")
 if [[ ${#MINGW_STRING} == 0 ]]
 then
     MINGW_CHECK=false
@@ -26,7 +30,7 @@ function whatsmyname() {
 # look up your username in the passwd file, then strip out just the name and extraneous characters.
 if [[ $MINGW_CHECK == false ]]
 then
-    getent passwd `whoami` | cut -d ':' -f 5 | sed 's/,//g'
+    getent passwd "$(whoami)" | cut -d ':' -f 5 | sed 's/,//g'
 else
     whoami | sed 's/\\/\n/g' | tail -n 1
 fi
@@ -41,24 +45,24 @@ function readData(){
     #the current user's passwd entry, otherwise keep the old entry.
     if [[ $FULLNAME == '' ]]
     then
-        FULLNAME=`git config --get user.name`
+        FULLNAME=$(git config --get user.name)
     fi
     if [[ $FULLNAME == '' ]]
     then
-        FULLNAME=`whatsmyname`
+        FULLNAME=$(whatsmyname)
     fi
 
     if [[ $EMAIL == '' ]]
     then
         #Strip email out of current .gitconfig
-        EMAIL=`git config --get user.email`
+        EMAIL=$(git config --get user.email)
     fi
 
     easyread "Please enter your full name" "$FULLNAME";FULLNAME=$REPLY
     easyread "Please enter your email address" "$EMAIL";EMAIL=$REPLY
     
     echo -e "\nA global ignore file tells git to ignore files that shouldn't be added\nto any repository. The included one lives in this repo (so updates apply\nautomatically); otherwise git uses your own ~/.gitignore."
-    read -p "Use included global ignore file? [Y/n]:" GITIGNORE_BASIC
+    read -r -p "Use included global ignore file? [Y/n]:" GITIGNORE_BASIC
     if [[ ${#GITIGNORE_BASIC} == 0 ]]
     then
         GITIGNORE_BASIC='Y'
@@ -69,7 +73,7 @@ function readData(){
     echo "Author Name         : $FULLNAME"
     echo "Email               : $EMAIL"
     echo "Use included ignore : $GITIGNORE_BASIC"
-    read -p 'Are these correct? [Y/n]:' DATAOK
+    read -r -p 'Are these correct? [Y/n]:' DATAOK
     if [[ ${#DATAOK} == 0 ]]
     then
         DATAOK='Y'
@@ -93,9 +97,9 @@ fi
 function easyread() {
 if [[ $MINGW_CHECK == false ]]
 then
-    read -e -p "$1:" -i "$2"
+    read -r -e -p "$1:" -i "$2"
 else
-    read -e -p "$1 [$2]:"
+    read -r -e -p "$1 [$2]:"
 fi
 #Copy default value into return field
 if [[ $REPLY == '' ]]
@@ -110,7 +114,7 @@ fi
 
 # Optionally install recommended git tools and accessories
 INSTALL_APPS='N'
-read -p 'Install recommended support applications? [y/N]' INSTALL_APPS
+read -r -p 'Install recommended support applications? [y/N]' INSTALL_APPS
 if [[ $INSTALL_APPS == 'Y' || $INSTALL_APPS == 'y'  && $MINGW_CHECK == false ]]
 then
     sudo apt-get install git-core vim-gtk gitg gitk
@@ -134,14 +138,14 @@ echo "Configuring ~/.gitconfig..."
 if grep -q 'gitconfig template by Robert Ellenberg' ~/.gitconfig 2>/dev/null
 then
     echo "Replacing old generated ~/.gitconfig (saved as ~/.gitconfig$BACKUP_SUFFIX)"
-    mv ~/.gitconfig ~/.gitconfig$BACKUP_SUFFIX
+    mv ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
 fi
 
 # Include the shared config from the repo. It goes at the top of the file so
 # that anything personal in ~/.gitconfig overrides it.
 if ! git config --global --get-all include.path | grep -qxF "$REPO_DIR/gitconfig"
 then
-    [[ -f ~/.gitconfig ]] && cp ~/.gitconfig ~/.gitconfig$BACKUP_SUFFIX
+    [[ -f ~/.gitconfig ]] && cp ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
     TMP_CONFIG=$(mktemp)
     { printf '[include]\n\tpath = %s\n\n' "$REPO_DIR/gitconfig"; cat ~/.gitconfig 2>/dev/null; } > "$TMP_CONFIG"
     cat "$TMP_CONFIG" > ~/.gitconfig   # not mv, so a symlinked ~/.gitconfig survives

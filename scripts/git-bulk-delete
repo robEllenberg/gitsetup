@@ -9,8 +9,10 @@
 # The currently checked-out branch is never deleted. Exit status is non-zero
 # if nothing matched, the user declined, or any deletion failed.
 
+set -u
+
 DELETE_FLAG=-d
-if [ "$1" = "-f" ]
+if [ "${1:-}" = "-f" ]
 then
     DELETE_FLAG=-D
     shift

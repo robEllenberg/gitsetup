@@ -9,6 +9,8 @@
 #   2. the remote's default branch (<remote>/HEAD, e.g. origin/main), where
 #      <remote> is the current branch's remote, or origin.
 
+set -u
+
 CURRENT_BRANCH_NAME="$(git symbolic-ref --short -q HEAD)"
 if [[ -z "$CURRENT_BRANCH_NAME" ]]
 then

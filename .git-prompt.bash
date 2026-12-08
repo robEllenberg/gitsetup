@@ -2,9 +2,9 @@
 ####################################################################
 # Custom prompt: add git information and color by login type
 ####################################################################
+# shellcheck disable=SC2034  # read by __git_ps1
 GIT_PS1_SHOWDIRTYSTATE=true
 
-SSH_FLAG=0
 if [ "$SSH_CONNECTION" = "" ] ; then
     CONN=lcl
 else
@@ -12,24 +12,26 @@ else
 fi
 
 # Check for root access
-if [ `/usr/bin/whoami` = "root" ] ; then
+if [ "$(/usr/bin/whoami)" = "root" ] ; then
   USR=priv
 else
   USR=nopriv
 fi
 
 #Default prompt with git info
+# shellcheck disable=SC2016  # \w and __git_ps1 must expand at display time
 PS1_SUFFIX=':\[\033[1;34m\]\w\[\033[31m\]$(__git_ps1)\[\033[00m\]\$ '
 
 #Setup custom-colored prompts
-if [ $CONN = lcl -a $USR = nopriv ] ; then
+if [ "$CONN" = lcl ] && [ "$USR" = nopriv ] ; then
     PS1='\[\033[00m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
-elif [ $CONN = lcl -a $USR = priv ] ; then
+elif [ "$CONN" = lcl ] && [ "$USR" = priv ] ; then
     PS1='\[\033[31m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
-elif [ $CONN = ssh -a $USR = nopriv ] ; then
+elif [ "$CONN" = ssh ] && [ "$USR" = nopriv ] ; then
     PS1='\[\033[32m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
-elif [ $CONN = ssh -a $USR = priv ] ; then
+elif [ "$CONN" = ssh ] && [ "$USR" = priv ] ; then
     PS1='\[\033[35m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
 fi
 
+# shellcheck source=git-script-completion.bash
 source "$(dirname "${BASH_SOURCE[0]}")/git-script-completion.bash"

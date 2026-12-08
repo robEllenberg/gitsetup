@@ -3,6 +3,8 @@
 # "Publishes" a branch that has not yet been pushed, i.e. push and set upstream
 # Usage: git publish [<remote>] [<extra push args>...]
 
+set -u
+
 REMOTE_NAME=${1:-origin}
 [ $# -gt 0 ] && shift
 
