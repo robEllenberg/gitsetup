@@ -32,4 +32,4 @@ elif [ $CONN = ssh -a $USR = priv ] ; then
     PS1='\[\033[35m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
 fi
 
-source ~/.git-script-completion.bash
+source "$(dirname "${BASH_SOURCE[0]}")/git-script-completion.bash"

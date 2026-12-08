@@ -1,10 +1,9 @@
 ###########################################################
-# .gitconfig template by Robert Ellenberg
-# Use the associated git-setup.bash script to configure your system,
-# or simply edit the fields yourself
-[user]
-	name = <FIRST> <LAST>
-	email = <EMAIL>
+# Shared git configuration by Robert Ellenberg
+# Pulled into ~/.gitconfig via [include] by the "setup" script, so edits here
+# apply to everyone using this repo as soon as it is updated. Personal
+# settings (user.name, user.email, overrides) live in ~/.gitconfig, which is
+# read after this file and therefore wins.
 
 [color]
     ui = auto

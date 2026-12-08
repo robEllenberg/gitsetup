@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 
-# TODO handle non-standard setup directories
-export PATH=$PATH:~/gitsetup/scripts
+# Add the scripts directory next to this file to PATH
+export PATH=$PATH:$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scripts
