@@ -82,11 +82,21 @@ function readData(){
         GITEDITOR=$EDITOR_ANSWER
     fi
 
-    echo -e "\nA global ignore file tells git to ignore files that shouldn't be added\nto any repository. The included one lives in this repo (so updates apply\nautomatically); otherwise git uses your own ~/.gitignore."
-    read -r -p "Use included global ignore file? [Y/n]:" GITIGNORE_BASIC
+    echo -e "\nA .gitignore file in your home folder tells git to ignore\nfiles that shouldn't be added to a repository."
+    if [[ -f ~/.gitignore ]] && ! cmp -s ~/.gitignore "$REPO_DIR/gitignore"
+    then
+        # Don't default to replacing a file you may have customised
+        echo "Your existing ~/.gitignore differs from the included one."
+        GITIGNORE_DEFAULT='N'
+        GITIGNORE_HINT='[y/N]'
+    else
+        GITIGNORE_DEFAULT='Y'
+        GITIGNORE_HINT='[Y/n]'
+    fi
+    read -r -p "Install included .gitignore as ~/.gitignore (existing one is backed up)? $GITIGNORE_HINT:" GITIGNORE_BASIC
     if [[ ${#GITIGNORE_BASIC} == 0 ]]
     then
-        GITIGNORE_BASIC='Y'
+        GITIGNORE_BASIC=$GITIGNORE_DEFAULT
     fi
 
     # Default to yes only if Beyond Compare is actually installed
@@ -109,7 +119,7 @@ function readData(){
     echo "Author Name         : $FULLNAME"
     echo "Email               : $EMAIL"
     echo "Git editor          : ${GITEDITOR:-(use \$VISUAL/\$EDITOR)}"
-    echo "Use included ignore : $GITIGNORE_BASIC"
+    echo "Install .gitignore  : $GITIGNORE_BASIC"
     echo "Use Beyond Compare  : $BCOMPARE"
     read -r -p 'Are these correct? [Y/n]:' DATAOK
     if [[ ${#DATAOK} == 0 ]]
@@ -238,24 +248,23 @@ then
     bashrc_source ".git-script-extras.bash"
 fi
 
-# Global ignore file. Point git at the copy in this repo rather than copying
-# it to ~, so updates apply automatically. (Declining leaves git using
-# ~/.gitignore, which you maintain yourself.)
-if [[ $GITIGNORE_BASIC == 'Y' || $GITIGNORE_BASIC == 'y' || ${#GITIGNORE_BASIC} == 0 ]]
+# Global ignore file. The shared gitconfig makes git read ~/.gitignore, so
+# installing the defaults is just a copy. A differing existing file is backed
+# up first. (Declining leaves ~/.gitignore alone for you to maintain.)
+if [[ $GITIGNORE_BASIC == 'Y' || $GITIGNORE_BASIC == 'y' ]]
 then
-    git config --global core.excludesfile "$REPO_DIR/gitignore"
     if [[ -f ~/.gitignore ]] && ! cmp -s ~/.gitignore "$REPO_DIR/gitignore"
     then
-        echo "Note: ~/.gitignore is no longer used since it differs from the included file"
-        echo "      (diff ~/.gitignore $REPO_DIR/gitignore). Keep personal entries in a repo's"
-        echo "      .git/info/exclude, or rerun setup and answer 'n' to keep using ~/.gitignore."
+        echo "Existing ~/.gitignore saved as ~/.gitignore$BACKUP_SUFFIX"
+        cp ~/.gitignore ~/.gitignore"$BACKUP_SUFFIX"
     fi
-else
-    if [[ "$(git config --global --get core.excludesfile)" == "$REPO_DIR/gitignore" ]]
-    then
-        git config --global --unset core.excludesfile
-    fi
-    git config --global --get core.excludesfile >/dev/null || git config --global core.excludesfile ~/.gitignore
+    cp "$REPO_DIR/gitignore" ~/.gitignore
+fi
+# Intermediate versions pointed core.excludesfile at the repo copy; that would
+# override the shared setting above, so drop it.
+if [[ "$(git config --global --get core.excludesfile)" == "$REPO_DIR/gitignore" ]]
+then
+    git config --global --unset core.excludesfile
 fi
 
 hline

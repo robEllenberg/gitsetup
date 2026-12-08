@@ -24,8 +24,10 @@ git clone <this repo> ~/gitsetup
    replaced.
 4. Asks whether to use Beyond Compare as the diff/merge tool (defaulting to
    yes only if `bcompare` is installed) and includes `gitconfig.bcompare` if so.
-5. Optionally sets `core.excludesfile` to `<repo>/gitignore` (the global ignore
-   list). Declining leaves git using your own `~/.gitignore`.
+5. Optionally copies `gitignore` to `~/.gitignore`, which the shared config
+   makes git read. A differing existing file is backed up first, and `setup`
+   defaults to *not* replacing it, so personal additions made there survive
+   reruns.
 6. Adds `source` lines for `.git-prompt.bash` and `.git-script-extras.bash` to
    `~/.bashrc` (not done on Windows/MinGW). The first gives a colored prompt
    with git status and loads the completion; the second puts `scripts/` on your
@@ -39,7 +41,7 @@ If you move the repo, rerun `setup` so the stored paths are updated.
 |---|---|
 | `gitconfig` | Shared git config (aliases, colors, defaults) |
 | `gitconfig.bcompare` | Optional Beyond Compare diff/merge tool settings, included by `setup` on request |
-| `gitignore` | Global ignore patterns, safe to apply to every repo |
+| `gitignore` | Default global ignore patterns, copied to `~/.gitignore` by `setup` |
 | `scripts/` | `git-*` commands, available as `git <name>` once on `PATH` |
 | `git-script-completion.bash` | Tab completion for the scripts |
 | `.git-prompt.bash`, `.git-script-extras.bash` | Sourced from `~/.bashrc` by `setup` |

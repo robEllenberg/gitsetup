@@ -45,6 +45,9 @@
 [pull]
 	ff = only
 
+[core]
+	excludesfile = ~/.gitignore
+
 [diff]
 	algorithm = histogram
 	mnemonicprefix = true
