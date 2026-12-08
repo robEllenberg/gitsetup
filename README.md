@@ -1,0 +1,88 @@
+# gitsetup
+
+Shared git configuration, aliases, helper scripts, bash prompt and completion.
+
+Nothing is copied into your home directory: `setup` points git and your
+`~/.bashrc` at files in this repo, so a `git pull` here updates everything.
+
+## Install
+
+```bash
+git clone <this repo> ~/gitsetup
+~/gitsetup/setup
+```
+
+`setup` is interactive and safe to re-run. It:
+
+1. Optionally installs recommended packages (`apt-get`, non-MinGW only).
+2. Asks for your name and email and stores them with `git config --global`.
+3. Adds `[include] path = <repo>/gitconfig` to the top of `~/.gitconfig`, so
+   anything personal in `~/.gitconfig` overrides the shared settings. An old
+   generated `~/.gitconfig` is backed up as `~/.gitconfig.old.<timestamp>` and
+   replaced.
+4. Optionally sets `core.excludesfile` to `<repo>/gitignore` (the global ignore
+   list). Declining leaves git using your own `~/.gitignore`.
+5. Adds `source` lines for `.git-prompt.bash` and `.git-script-extras.bash` to
+   `~/.bashrc` (not done on Windows/MinGW). The first gives a colored prompt
+   with git status and loads the completion; the second puts `scripts/` on your
+   `PATH`.
+
+If you move the repo, rerun `setup` so the stored paths are updated.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `gitconfig` | Shared git config (aliases, colors, merge/diff tools, defaults) |
+| `gitignore` | Global ignore patterns, safe to apply to every repo |
+| `scripts/` | `git-*` commands, available as `git <name>` once on `PATH` |
+| `git-script-completion.bash` | Tab completion for the scripts |
+| `.git-prompt.bash`, `.git-script-extras.bash` | Sourced from `~/.bashrc` by `setup` |
+| `.git-completion.bash` | Vendored copy of git's completion script (currently unused) |
+| `archive/` | Retired scripts kept for reference; not on `PATH` |
+| `setup` | Installer |
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `git update-branch [<base>] [<rebase args>...]` | Interactive rebase of the current branch onto `<base>`, after saving `backup/update-branch/<branch>-<sha>`. With no base, uses `update-branch.base`, else the remote's default branch (e.g. `origin/main`). |
+| `git publish [<remote>] [<push args>...]` | Push the current branch and set its upstream. Fails on a detached HEAD. |
+| `git archive-branch <branch>` | Rename a branch to `backup/<branch>`. Refuses to overwrite an existing backup or touch the checked-out branch. |
+| `git bulk-delete [-f] <pattern>` | Delete local branches matching a glob (e.g. `'backup/*'`) after confirmation. Uses `-d`; `-f` forces `-D`. Skips the checked-out branch. |
+| `git delete-orig` | Delete `*.orig` files under the repo root. Mostly obsolete: `mergetool.keepBackup` is off, so merges no longer create them. |
+
+### Per-repo configuration
+
+| Key | Meaning |
+|---|---|
+| `update-branch.base` | Base for `git update-branch` when none is given, e.g. `git config update-branch.base origin/develop` |
+
+## Aliases
+
+Defined in `gitconfig`:
+
+| Alias | Expands to |
+|---|---|
+| `graph` | `log --oneline --date-order --graph --all --decorate` |
+| `root` | `rev-parse --show-toplevel` |
+| `stage` / `unstage` | `add` / `reset --` |
+| `ls-staged` | `diff --cached` |
+| `recommit` | `commit -C HEAD@{1}` |
+| `cane` | `commit --amend --no-edit` |
+| `last` | `log -1 --stat` |
+| `undo-commit` | `reset --soft HEAD~1` (keeps the changes staged) |
+
+Notable defaults: `fetch.prune`, `pull.ff = only` (a diverged `git pull` is
+refused; use `git pull --rebase`), `mergetool.keepBackup = false`, and
+Beyond Compare as the diff/merge tool.
+
+## Roadmap
+
+Carried over from the old `TODO.txt`:
+
+- **Bash completion of repos over SSH**
+  1. Hack version: basic listing via `ssh`, filtered through an argument with `grep`.
+  2. Custom bash-completion?
+- **Prompts in `setup` to create a tweaked ignore file** (building on the
+  included `gitignore`).
