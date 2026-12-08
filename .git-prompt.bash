@@ -2,6 +2,11 @@
 ####################################################################
 # Custom prompt: add git information and color by login type
 ####################################################################
+
+# Leave the prompt alone where git's prompt helper isn't available (e.g. in
+# containers), instead of printing "__git_ps1: command not found" every time.
+declare -F __git_ps1 >/dev/null || return 0
+
 # shellcheck disable=SC2034  # read by __git_ps1
 GIT_PS1_SHOWDIRTYSTATE=true
 
