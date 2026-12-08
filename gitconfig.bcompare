@@ -1,0 +1,14 @@
+###########################################################
+# Beyond Compare as the diff/merge tool.
+# Optional: included from ~/.gitconfig by "setup" only if you choose it.
+
+[difftool "bcompare"]
+  trustExitCode = true
+  cmd = bcompare \"$LOCAL\" \"$REMOTE\"
+
+[merge]
+  tool = bcompare
+
+[mergetool "bcompare"]
+  trustExitCode = true
+  cmd = bcompare \"$LOCAL\" \"$REMOTE\" \"$BASE\" \"$MERGED\"

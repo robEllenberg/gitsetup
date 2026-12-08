@@ -20,9 +20,11 @@ git clone <this repo> ~/gitsetup
    anything personal in `~/.gitconfig` overrides the shared settings. An old
    generated `~/.gitconfig` is backed up as `~/.gitconfig.old.<timestamp>` and
    replaced.
-4. Optionally sets `core.excludesfile` to `<repo>/gitignore` (the global ignore
+4. Asks whether to use Beyond Compare as the diff/merge tool (defaulting to
+   yes only if `bcompare` is installed) and includes `gitconfig.bcompare` if so.
+5. Optionally sets `core.excludesfile` to `<repo>/gitignore` (the global ignore
    list). Declining leaves git using your own `~/.gitignore`.
-5. Adds `source` lines for `.git-prompt.bash` and `.git-script-extras.bash` to
+6. Adds `source` lines for `.git-prompt.bash` and `.git-script-extras.bash` to
    `~/.bashrc` (not done on Windows/MinGW). The first gives a colored prompt
    with git status and loads the completion; the second puts `scripts/` on your
    `PATH`.
@@ -33,7 +35,8 @@ If you move the repo, rerun `setup` so the stored paths are updated.
 
 | Path | Purpose |
 |---|---|
-| `gitconfig` | Shared git config (aliases, colors, merge/diff tools, defaults) |
+| `gitconfig` | Shared git config (aliases, colors, defaults) |
+| `gitconfig.bcompare` | Optional Beyond Compare diff/merge tool settings, included by `setup` on request |
 | `gitignore` | Global ignore patterns, safe to apply to every repo |
 | `scripts/` | `git-*` commands, available as `git <name>` once on `PATH` |
 | `git-script-completion.bash` | Tab completion for the scripts |
@@ -73,8 +76,7 @@ Defined in `gitconfig`:
 | `undo-commit` | `reset --soft HEAD~1` (keeps the changes staged) |
 
 Notable defaults: `fetch.prune`, `pull.ff = only` (a diverged `git pull` is
-refused; use `git pull --rebase`), `mergetool.keepBackup = false`, and
-Beyond Compare as the diff/merge tool.
+refused; use `git pull --rebase`) and `mergetool.keepBackup = false`.
 
 ## Roadmap
 

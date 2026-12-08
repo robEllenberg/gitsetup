@@ -55,19 +55,9 @@
 [difftool]
   prompt = false
 
-[difftool "bcompare"]
-  trustExitCode = true
-  cmd = bcompare \"$LOCAL\" \"$REMOTE\"
-
-[merge]
-  tool = bcompare
 [mergetool]
   prompt = false
   keepBackup = false
-
-[mergetool "bcompare"]
-  trustExitCode = true
-  cmd = bcompare \"$LOCAL\" \"$REMOTE\" \"$BASE\" \"$MERGED\"
 
 [rebase]
 	instructionFormat = [%an @ %ar] %s

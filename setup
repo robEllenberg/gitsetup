@@ -11,6 +11,7 @@ set -u
 #Initialization of misc vars and flags
 FULLNAME=''
 EMAIL=''
+BCOMPARE=''
 
 #Work from the repo directory regardless of where we were invoked
 cd "$(dirname "$0")" || exit 1
@@ -68,11 +69,27 @@ function readData(){
         GITIGNORE_BASIC='Y'
     fi
 
+    # Default to yes only if Beyond Compare is actually installed
+    if command -v bcompare >/dev/null 2>&1
+    then
+        BCOMPARE_DEFAULT='Y'
+        BCOMPARE_HINT='[Y/n]'
+    else
+        BCOMPARE_DEFAULT='N'
+        BCOMPARE_HINT='[y/N]'
+    fi
+    read -r -p "Use Beyond Compare as the diff/merge tool? $BCOMPARE_HINT:" BCOMPARE
+    if [[ ${#BCOMPARE} == 0 ]]
+    then
+        BCOMPARE=$BCOMPARE_DEFAULT
+    fi
+
     hline 
     echo "Your information as entered is as follows:"
     echo "Author Name         : $FULLNAME"
     echo "Email               : $EMAIL"
     echo "Use included ignore : $GITIGNORE_BASIC"
+    echo "Use Beyond Compare  : $BCOMPARE"
     read -r -p 'Are these correct? [Y/n]:' DATAOK
     if [[ ${#DATAOK} == 0 ]]
     then
@@ -92,6 +109,39 @@ if ! grep -qxF "source \"$SCRIPT\"" ~/.bashrc 2>/dev/null
 then
     echo "source \"$SCRIPT\"" >> ~/.bashrc
 fi
+}
+
+# Add or remove an [include] of a config file from this repo in ~/.gitconfig.
+# Includes go at the top of the file so that anything personal in
+# ~/.gitconfig overrides them. The first change in a run backs the file up
+# (cp -n, so the original isn't overwritten by later steps).
+function backup_gitconfig() {
+    [[ -f ~/.gitconfig ]] && cp -n ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
+}
+
+function include_config() {
+    local FILE="$REPO_DIR/$1"
+    if ! git config --global --get-all include.path | grep -qxF "$FILE"
+    then
+        backup_gitconfig
+        local TMP_CONFIG
+        TMP_CONFIG=$(mktemp)
+        { printf '[include]\n\tpath = %s\n\n' "$FILE"; cat ~/.gitconfig 2>/dev/null; } > "$TMP_CONFIG"
+        cat "$TMP_CONFIG" > ~/.gitconfig   # not mv, so a symlinked ~/.gitconfig survives
+        rm -f "$TMP_CONFIG"
+    fi
+}
+
+function exclude_config() {
+    local FILE="$REPO_DIR/$1"
+    if git config --global --get-all include.path | grep -qxF "$FILE"
+    then
+        backup_gitconfig
+        # include.path is matched as a regex, so escape the path
+        local PATTERN
+        PATTERN="^$(printf '%s' "$FILE" | sed 's/[][\\.*^$+?(){}|]/\\&/g')\$"
+        git config --global --unset include.path "$PATTERN"
+    fi
 }
 
 function easyread() {
@@ -141,15 +191,13 @@ then
     mv ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
 fi
 
-# Include the shared config from the repo. It goes at the top of the file so
-# that anything personal in ~/.gitconfig overrides it.
-if ! git config --global --get-all include.path | grep -qxF "$REPO_DIR/gitconfig"
+# Include the shared config from the repo, plus Beyond Compare if chosen.
+include_config gitconfig
+if [[ $BCOMPARE == 'Y' || $BCOMPARE == 'y' ]]
 then
-    [[ -f ~/.gitconfig ]] && cp ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
-    TMP_CONFIG=$(mktemp)
-    { printf '[include]\n\tpath = %s\n\n' "$REPO_DIR/gitconfig"; cat ~/.gitconfig 2>/dev/null; } > "$TMP_CONFIG"
-    cat "$TMP_CONFIG" > ~/.gitconfig   # not mv, so a symlinked ~/.gitconfig survives
-    rm -f "$TMP_CONFIG"
+    include_config gitconfig.bcompare
+else
+    exclude_config gitconfig.bcompare
 fi
 git config --global user.name "$FULLNAME"
 git config --global user.email "$EMAIL"
