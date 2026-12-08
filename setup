@@ -160,18 +160,27 @@ fi
 # ~/.gitconfig overrides them. The first change in a run backs the file up
 # (cp -n, so the original isn't overwritten by later steps).
 function backup_gitconfig() {
-    [[ -f ~/.gitconfig ]] && cp -n ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
+    if [[ -f ~/.gitconfig ]]
+    then
+        cp -n ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
+    fi
 }
 
 function include_config() {
     local FILE="$REPO_DIR/$1"
     if ! git config --global --get-all include.path | grep -qxF "$FILE"
     then
-        backup_gitconfig
+        backup_gitconfig || return 1
         local TMP_CONFIG
-        TMP_CONFIG=$(mktemp)
-        { printf '[include]\n\tpath = %s\n\n' "$FILE"; cat ~/.gitconfig 2>/dev/null; } > "$TMP_CONFIG"
-        cat "$TMP_CONFIG" > ~/.gitconfig   # not mv, so a symlinked ~/.gitconfig survives
+        TMP_CONFIG=$(mktemp) || return 1
+        # Let Git quote the path before appending the user's config for precedence.
+        if ! git config --file "$TMP_CONFIG" --add include.path "$FILE" ||
+           { [[ -e ~/.gitconfig ]] && ! cat ~/.gitconfig >> "$TMP_CONFIG"; } ||
+           ! cat "$TMP_CONFIG" > ~/.gitconfig # Write through any symlink.
+        then
+            rm -f "$TMP_CONFIG"
+            return 1
+        fi
         rm -f "$TMP_CONFIG"
     fi
 }
@@ -180,7 +189,7 @@ function exclude_config() {
     local FILE="$REPO_DIR/$1"
     if git config --global --get-all include.path | grep -qxF "$FILE"
     then
-        backup_gitconfig
+        backup_gitconfig || return 1
         # include.path is matched as a regex, so escape the path
         local PATTERN
         PATTERN="^$(printf '%s' "$FILE" | sed 's/[][\\.*^$+?(){}|]/\\&/g')\$"
@@ -236,12 +245,12 @@ then
 fi
 
 # Include the shared config from the repo, plus Beyond Compare if chosen.
-include_config gitconfig
+include_config gitconfig || exit 1
 if [[ $BCOMPARE == 'Y' || $BCOMPARE == 'y' ]]
 then
-    include_config gitconfig.bcompare
+    include_config gitconfig.bcompare || exit 1
 else
-    exclude_config gitconfig.bcompare
+    exclude_config gitconfig.bcompare || exit 1
 fi
 git config --global user.name "$FULLNAME"
 git config --global user.email "$EMAIL"
