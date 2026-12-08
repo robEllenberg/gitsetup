@@ -57,8 +57,8 @@ function readData(){
     easyread "Please enter your full name" "$FULLNAME";FULLNAME=$REPLY
     easyread "Please enter your email address" "$EMAIL";EMAIL=$REPLY
     
-    echo -e "\nA .gitignore file in your home folder tells git to ignore\nfiles that shouldn't be added to a repository."
-    read -p "Use included .gitignore file? [Y/n]:" GITIGNORE_BASIC
+    echo -e "\nA global ignore file tells git to ignore files that shouldn't be added\nto any repository. The included one lives in this repo (so updates apply\nautomatically); otherwise git uses your own ~/.gitignore."
+    read -p "Use included global ignore file? [Y/n]:" GITIGNORE_BASIC
     if [[ ${#GITIGNORE_BASIC} == 0 ]]
     then
         GITIGNORE_BASIC='Y'
@@ -68,7 +68,7 @@ function readData(){
     echo "Your information as entered is as follows:"
     echo "Author Name         : $FULLNAME"
     echo "Email               : $EMAIL"
-    echo "Use .gitignore file : $GITIGNORE_BASIC"
+    echo "Use included ignore : $GITIGNORE_BASIC"
     read -p 'Are these correct? [Y/n]:' DATAOK
     if [[ ${#DATAOK} == 0 ]]
     then
@@ -125,7 +125,6 @@ done
 
 # Backup old git files for user
 BACKUP_SUFFIX=.old.$(date +%Y%m%d%H%M%S)
-[[ -f ~/.gitignore ]] && cp ~/.gitignore ~/.gitignore$BACKUP_SUFFIX
 [[ -f ~/.bashrc ]] && cp -n ~/.bashrc ~/.bashrc.old
 
 hline
@@ -160,10 +159,24 @@ then
     bashrc_source ".git-script-extras.bash"
 fi
 
-#Optionally set up tweaked gitignore file based on common exclusions
+# Global ignore file. Point git at the copy in this repo rather than copying
+# it to ~, so updates apply automatically. (Declining leaves git using
+# ~/.gitignore, which you maintain yourself.)
 if [[ $GITIGNORE_BASIC == 'Y' || $GITIGNORE_BASIC == 'y' || ${#GITIGNORE_BASIC} == 0 ]]
 then
-    cp .gitignore ~/.gitignore
+    git config --global core.excludesfile "$REPO_DIR/gitignore"
+    if [[ -f ~/.gitignore ]] && ! cmp -s ~/.gitignore "$REPO_DIR/gitignore"
+    then
+        echo "Note: ~/.gitignore is no longer used since it differs from the included file"
+        echo "      (diff ~/.gitignore $REPO_DIR/gitignore). Keep personal entries in a repo's"
+        echo "      .git/info/exclude, or rerun setup and answer 'n' to keep using ~/.gitignore."
+    fi
+else
+    if [[ "$(git config --global --get core.excludesfile)" == "$REPO_DIR/gitignore" ]]
+    then
+        git config --global --unset core.excludesfile
+    fi
+    git config --global --get core.excludesfile >/dev/null || git config --global core.excludesfile ~/.gitignore
 fi
 
 hline

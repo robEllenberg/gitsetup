@@ -47,7 +47,6 @@
 
 [core]
     editor = vim
-    excludesfile = ~/.gitignore
 
 [diff]
     renames = copies
