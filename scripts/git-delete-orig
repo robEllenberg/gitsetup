@@ -4,5 +4,7 @@
 # shouldn't create these anymore.
 set -u
 
-cd "$(git rev-parse --show-toplevel)" || exit 1
+# An empty path from a failed Git lookup would leave cd in the current directory.
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+cd -- "$repo_root" || exit 1
 find . -name .git -prune -o -type f -name '*.orig' -exec rm -v -- {} +
