@@ -16,11 +16,6 @@ _git_publish ()
   __gitcomp_nl "$(__git_remotes)"
 }
 
-_git_pp_branch ()
-{
-  __gitcomp_nl "$(__git_refs)"
-}
-
 _git_bulk_delete ()
 {
   __gitcomp_nl "$(__git_heads)"
