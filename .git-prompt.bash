@@ -32,6 +32,30 @@ declare -F __git_ps1 >/dev/null || return 0
 
 # shellcheck disable=SC2034  # read by __git_ps1
 GIT_PS1_SHOWDIRTYSTATE=true
+# Also flag untracked files. This scans for them on every prompt, which can be
+# slow in very large repos: turn it off for one with
+# "git config bash.showUntrackedFiles false".
+# shellcheck disable=SC2034  # read by __git_ps1
+GIT_PS1_SHOWUNTRACKEDFILES=true
+
+# Wrapper around __git_ps1 that restyles its status flags: bold, and "U" for
+# untracked files instead of git's hard-coded "%", e.g. " (main *+U|MERGING)".
+# Colour is untouched (the PS1 below makes the whole segment red); bold is
+# switched off again with SGR 22 so it doesn't disturb that colour. \001 and
+# \002 mark the escapes as non-printing, the same job \[ \] do in PS1 (which
+# can't be used in command-substitution output), so line editing keeps the
+# right cursor position. Output that doesn't look like "(branch flags...)"
+# is passed through unchanged.
+__gitsetup_ps1() {
+    local s flags re='^( \([^ ]+) ([*+$%]+)(.*)$'
+    s=$(__git_ps1)
+    if [[ $s =~ $re ]]; then
+        flags=${BASH_REMATCH[2]//\%/U}
+        printf '%s %s%s' "${BASH_REMATCH[1]}" $'\001\e[1m\002'"$flags"$'\001\e[22m\002' "${BASH_REMATCH[3]}"
+    else
+        printf '%s' "$s"
+    fi
+}
 
 # Note: sudo/su typically strip SSH_CONNECTION, so ssh+root may look like local root
 if [ "$SSH_CONNECTION" = "" ] ; then
@@ -58,7 +82,7 @@ case "$TERM" in
 esac
 
 #Default prompt with git info
-PS1_SUFFIX=':\[\033[1;34m\]\w\[\033[31m\]$(__git_ps1)\[\033[00m\]\$ '
+PS1_SUFFIX=':\[\033[1;34m\]\w\[\033[31m\]$(__gitsetup_ps1)\[\033[00m\]\$ '
 
 #Color of user@host by login type
 USERHOST_COLOR='\[\033[00m\]'
