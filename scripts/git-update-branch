@@ -1,14 +1,47 @@
 #!/usr/bin/env bash
+# Rebase the current branch interactively onto a new base, leaving a backup
+# branch behind.
+#
+# Usage: git update-branch [<new-base>] [<extra rebase args>...]
+#
+# If <new-base> is omitted (or the first argument is an option), the base is
+#   1. the repo's "update-branch.base" config value, if set, else
+#   2. the remote's default branch (<remote>/HEAD, e.g. origin/main), where
+#      <remote> is the current branch's remote, or origin.
 
-CURRENT_BRANCH_NAME="$(git rev-parse --abbrev-ref HEAD)"
-if [[ "$CURRENT_BRANCH_NAME" == "HEAD" ]]
+CURRENT_BRANCH_NAME="$(git symbolic-ref --short -q HEAD)"
+if [[ -z "$CURRENT_BRANCH_NAME" ]]
 then
-    echo "Not on a branch, can't perform rebase"
+    echo "Not on a branch, can't perform rebase" >&2
     exit 1
 fi
 
-NEW_BASE=${1:-origin/develop2}
-#git fetch
-git branch -f backup/update-branch/$CURRENT_BRANCH_NAME-"$(git rev-parse --short HEAD)" || exit 1
-shift
-git rebase -i $NEW_BASE "$@"
+if [[ $# -gt 0 && "$1" != -* ]]
+then
+    NEW_BASE=$1
+    shift
+else
+    NEW_BASE="$(git config --get update-branch.base)"
+fi
+
+if [[ -z "$NEW_BASE" ]]
+then
+    REMOTE="$(git config --get "branch.$CURRENT_BRANCH_NAME.remote")"
+    REMOTE=${REMOTE:-origin}
+    NEW_BASE="$(git symbolic-ref --short -q "refs/remotes/$REMOTE/HEAD")"
+    if [[ -z "$NEW_BASE" ]]
+    then
+        # origin/HEAD is only set automatically on clone; ask the remote
+        git remote set-head "$REMOTE" --auto >/dev/null 2>&1
+        NEW_BASE="$(git symbolic-ref --short -q "refs/remotes/$REMOTE/HEAD")"
+    fi
+    if [[ -z "$NEW_BASE" ]]
+    then
+        echo "Can't determine default branch of '$REMOTE'; pass a base or set update-branch.base" >&2
+        exit 1
+    fi
+fi
+
+echo "Rebasing $CURRENT_BRANCH_NAME onto $NEW_BASE"
+git branch -f "backup/update-branch/$CURRENT_BRANCH_NAME-$(git rev-parse --short HEAD)" || exit 1
+git rebase -i "$NEW_BASE" "$@"
