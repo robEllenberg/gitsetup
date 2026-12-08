@@ -16,12 +16,6 @@ _git_publish ()
   __gitcomp_nl "$(__git_remotes)"
 }
 
-_git_bulk_fetch ()
-{
-    # Return remotes (defaults to all of them)
-  __gitcomp_nl "$(__git_remotes)"
-}
-
 _git_pp_checkout ()
 {
   __gitcomp_nl "$(__git_refs)"
