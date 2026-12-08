@@ -5,9 +5,9 @@ _git_update_branch ()
   __gitcomp_nl "$(__git_refs)"
 }
 
-_git_stash_branch ()
+_git_archive_branch ()
 {
-  __gitcomp_nl "$(__git_refs)"
+  __gitcomp_nl "$(__git_heads)"
 }
 
 _git_publish ()

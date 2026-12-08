@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Move a branch to backup/<name>. Refuses to overwrite an existing backup,
-# and never touches the currently checked-out branch.
+# Archive a branch by renaming it to backup/<name>. Refuses to overwrite an existing
+# backup, and never touches the currently checked-out branch.
 
 if [ $# -ne 1 ]
 then
-    echo "Usage: git stash-branch <branch>" >&2
+    echo "Usage: git archive-branch <branch>" >&2
     exit 1
 fi
 
