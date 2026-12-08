@@ -24,19 +24,21 @@ then
     exit 1
 fi
 
-CURRENT_BRANCH="$(git symbolic-ref --short -q HEAD)"
+CURRENT_REF="$(git symbolic-ref -q HEAD)"
 
 BRANCHES=()
-while IFS= read -r name
+while IFS= read -r branch_ref
 do
-    [ -z "$name" ] && continue
-    if [ "$name" = "$CURRENT_BRANCH" ]
+    [ -z "$branch_ref" ] && continue
+    # git branch expects the literal name under refs/heads/, even if a tag shares it.
+    name=${branch_ref#refs/heads/}
+    if [ "$branch_ref" = "$CURRENT_REF" ]
     then
         echo "Skipping checked-out branch: $name" >&2
         continue
     fi
     BRANCHES+=("$name")
-done < <(git for-each-ref --format='%(refname:short)' "refs/heads/$1")
+done < <(git for-each-ref --format='%(refname)' "refs/heads/$1")
 
 if [ ${#BRANCHES[@]} -eq 0 ]
 then

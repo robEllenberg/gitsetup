@@ -11,9 +11,10 @@ then
 fi
 
 ORIGINAL_BRANCH_NAME=$1
-if [ "$ORIGINAL_BRANCH_NAME" = "$(git symbolic-ref --short -q HEAD)" ]
+# Compare the full ref so a same-named tag cannot bypass the check.
+if [ "refs/heads/$ORIGINAL_BRANCH_NAME" = "$(git symbolic-ref -q HEAD)" ]
 then
-    echo "Can't stash the currently checked-out branch" >&2
+    echo "Can't archive the currently checked-out branch" >&2
     exit 1
 fi
 
