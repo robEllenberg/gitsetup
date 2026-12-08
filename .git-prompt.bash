@@ -2,9 +2,32 @@
 ####################################################################
 # Custom prompt: add git information and color by login type
 ####################################################################
+# shellcheck disable=SC2016  # PS1 pieces are single-quoted on purpose: they must expand at display time
 
-# Leave the prompt alone where git's prompt helper isn't available (e.g. in
-# containers), instead of printing "__git_ps1: command not found" every time.
+# Find git's prompt helper (__git_ps1). Distros ship it in different places,
+# and some only load it through bash-completion, so look in the usual spots
+# rather than depending on what the shell happened to load.
+if ! declare -F __git_ps1 >/dev/null; then
+    for _helper in \
+        /usr/lib/git-core/git-sh-prompt \
+        /usr/share/git-core/contrib/completion/git-prompt.sh \
+        /usr/share/git/completion/git-prompt.sh \
+        /etc/bash_completion.d/git-prompt \
+        /usr/local/etc/bash_completion.d/git-prompt.sh \
+        /opt/homebrew/etc/bash_completion.d/git-prompt.sh \
+        /Library/Developer/CommandLineTools/usr/share/git-core/git-prompt.sh
+    do
+        if [ -r "$_helper" ] ; then
+            # shellcheck source=/dev/null
+            source "$_helper"
+            break
+        fi
+    done
+    unset _helper
+fi
+
+# Still nothing (e.g. in a container): leave the prompt alone instead of
+# printing "__git_ps1: command not found" every time.
 declare -F __git_ps1 >/dev/null || return 0
 
 # shellcheck disable=SC2034  # read by __git_ps1
@@ -23,20 +46,29 @@ else
   USR=nopriv
 fi
 
+# Keep the parts of the distro's default prompt that matter, instead of
+# overwriting PS1 wholesale: the chroot/container name, and the window title
+# in xterm-like terminals.
+PS1_CHROOT='${debian_chroot:+($debian_chroot)}'
+case "$TERM" in
+    xterm*|rxvt*) PS1_TITLE='\[\e]0;'$PS1_CHROOT'\u@\h: \w\a\]' ;;
+    *)            PS1_TITLE='' ;;
+esac
+
 #Default prompt with git info
-# shellcheck disable=SC2016  # \w and __git_ps1 must expand at display time
 PS1_SUFFIX=':\[\033[1;34m\]\w\[\033[31m\]$(__git_ps1)\[\033[00m\]\$ '
 
-#Setup custom-colored prompts
-if [ "$CONN" = lcl ] && [ "$USR" = nopriv ] ; then
-    PS1='\[\033[00m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
-elif [ "$CONN" = lcl ] && [ "$USR" = priv ] ; then
-    PS1='\[\033[31m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
+#Color of user@host by login type
+USERHOST_COLOR='\[\033[00m\]'
+if [ "$CONN" = lcl ] && [ "$USR" = priv ] ; then
+    USERHOST_COLOR='\[\033[31m\]'
 elif [ "$CONN" = ssh ] && [ "$USR" = nopriv ] ; then
-    PS1='\[\033[32m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
+    USERHOST_COLOR='\[\033[32m\]'
 elif [ "$CONN" = ssh ] && [ "$USR" = priv ] ; then
-    PS1='\[\033[35m\]\u@\h\[\033[00m\]'$PS1_SUFFIX
+    USERHOST_COLOR='\[\033[35m\]'
 fi
+
+PS1=$PS1_TITLE$PS1_CHROOT$USERHOST_COLOR'\u@\h\[\033[00m\]'$PS1_SUFFIX
 
 # shellcheck source=git-script-completion.bash
 source "$(dirname "${BASH_SOURCE[0]}")/git-script-completion.bash"
