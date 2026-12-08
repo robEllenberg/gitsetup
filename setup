@@ -115,7 +115,7 @@ fi
 # Optionally install recommended git tools and accessories
 INSTALL_APPS='N'
 read -r -p 'Install recommended support applications? [y/N]' INSTALL_APPS
-if [[ $INSTALL_APPS == 'Y' || $INSTALL_APPS == 'y'  && $MINGW_CHECK == false ]]
+if [[ ( $INSTALL_APPS == 'Y' || $INSTALL_APPS == 'y' ) && $MINGW_CHECK == false ]]
 then
     sudo apt-get install git-core vim-gtk gitg gitk
 fi
