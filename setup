@@ -236,12 +236,10 @@ BACKUP_SUFFIX=.old.$(date +%Y%m%d%H%M%S)
 
 hline
 echo "Configuring ~/.gitconfig..."
-# Older versions generated a full copy of the config here, which would shadow
-# future updates to the shared file. Retire it; the identity is kept below.
-if grep -q 'gitconfig template by Robert Ellenberg' ~/.gitconfig 2>/dev/null
+# The template marker can persist after users customize their config.
+if grep -Fq 'gitconfig template by Robert Ellenberg' ~/.gitconfig 2>/dev/null
 then
-    echo "Replacing old generated ~/.gitconfig (saved as ~/.gitconfig$BACKUP_SUFFIX)"
-    mv ~/.gitconfig ~/.gitconfig"$BACKUP_SUFFIX"
+    echo "Keeping your legacy ~/.gitconfig. Its settings may override shared defaults, including the merge tool." >&2
 fi
 
 # Include the shared config from the repo, plus Beyond Compare if chosen.

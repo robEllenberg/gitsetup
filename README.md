@@ -19,9 +19,7 @@ git clone <this repo> ~/gitsetup
    stores them with `git config --global`. Leaving the editor blank makes git
    use `$VISUAL` / `$EDITOR`.
 3. Adds `[include] path = <repo>/gitconfig` to the top of `~/.gitconfig`, so
-   anything personal in `~/.gitconfig` overrides the shared settings. An old
-   generated `~/.gitconfig` is backed up as `~/.gitconfig.old.<timestamp>` and
-   replaced.
+   anything personal in `~/.gitconfig` overrides the shared settings.
 4. Asks whether to use Beyond Compare as the diff/merge tool (defaulting to
    yes only if `bcompare` is installed) and includes `gitconfig.bcompare` if so.
 5. Optionally copies `gitignore` to `~/.gitignore` and sets `core.excludesfile`
@@ -38,6 +36,11 @@ git clone <this repo> ~/gitsetup
    completion.
 
 If you move the repo, rerun `setup` so the stored paths are updated.
+
+If an older setup generated your `~/.gitconfig`, setup keeps its entries when
+adding the shared include. Review and remove legacy settings where you want the
+shared defaults to take effect. For example, a legacy `merge.tool = bcompare`
+still selects Beyond Compare after you decline the optional include.
 
 ## Layout
 
