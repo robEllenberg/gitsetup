@@ -5,7 +5,6 @@
 *.7z
 *.tar
 *.iso
-*.jar
 *.rar
 *.dmg
 
@@ -22,25 +21,21 @@
 *.bak
 *.log
 *.tmp
-~*
-[Tt]emp
-[Bbin]
-[Rr]elease
-[Dd]ebug
-lib
-Thumbs.db
+~$*
+[Tt]emp/
+[Bb]in/
+[Rr]elease/
+[Dd]ebug/
 *.DS_Store
 *.DS_Store?
 *.Trashes
 Icon?
 [Tt]humbs.db
-*.sql
 
 # Default latex entries for build files
 *.aux
 *.bbl
 *.blg
-*.log
 
 # Standard matlab files that should be ignored
 codegen
@@ -51,9 +46,9 @@ codegen
 cscope.out
 
 # Junk files from gedit, vim, etc.
-*.*.swp
+*.sw[a-p]
 *~
-tags
+/tags
 
 #Pycharm
 .idea
@@ -61,7 +56,6 @@ tags
 #QtCreator
 *.creator.user
 *.creator
-*.config
-*.files
-*.includes
+*.creator.files
+*.creator.includes
 
