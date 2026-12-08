@@ -33,14 +33,16 @@ declare -F __git_ps1 >/dev/null || return 0
 # shellcheck disable=SC2034  # read by __git_ps1
 GIT_PS1_SHOWDIRTYSTATE=true
 
+# Note: sudo/su typically strip SSH_CONNECTION, so ssh+root may look like local root
 if [ "$SSH_CONNECTION" = "" ] ; then
     CONN=lcl
 else
     CONN=ssh
 fi
 
-# Check for root access
-if [ "$(/usr/bin/whoami)" = "root" ] ; then
+# Check for root access. $EUID rather than whoami: no fork at startup, no
+# hard-coded /usr/bin path, and it doesn't assume the account is named "root".
+if [ "$EUID" -eq 0 ] ; then
   USR=priv
 else
   USR=nopriv
@@ -70,5 +72,7 @@ fi
 
 PS1=$PS1_TITLE$PS1_CHROOT$USERHOST_COLOR'\u@\h\[\033[00m\]'$PS1_SUFFIX
 
-# shellcheck source=git-script-completion.bash
-source "$(dirname "${BASH_SOURCE[0]}")/git-script-completion.bash"
+# PS1 is fully built, so don't leave our helper variables behind in the user's
+# interactive shell. (GIT_PS1_SHOWDIRTYSTATE stays: __git_ps1 reads it on every
+# prompt.) Tab completion for the scripts is loaded by .git-script-extras.bash.
+unset CONN USR PS1_CHROOT PS1_TITLE PS1_SUFFIX USERHOST_COLOR

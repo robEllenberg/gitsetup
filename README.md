@@ -30,11 +30,11 @@ git clone <this repo> ~/gitsetup
    reruns.
 6. Adds `source` lines for `.git-prompt.bash` and `.git-script-extras.bash` to
    `~/.bashrc` (not done on Windows/MinGW). The first gives a colored prompt
-   with git status and loads the completion. It keeps the chroot/container name
-   and xterm window title of the default prompt, and finds git's `__git_ps1`
-   helper in the usual distro/Homebrew locations (skipping the prompt if there
-   is none, e.g. in containers); the second puts `scripts/` on your
-   `PATH`.
+   with git status. It keeps the chroot/container name and xterm window title
+   of the default prompt, and finds git's `__git_ps1` helper in the usual
+   distro/Homebrew locations (skipping the prompt if there is none, e.g. in
+   containers). The second puts `scripts/` on your `PATH` and loads their tab
+   completion.
 
 If you move the repo, rerun `setup` so the stored paths are updated.
 
