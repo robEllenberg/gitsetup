@@ -32,9 +32,19 @@
     ls-staged = diff --cached
     recommit = commit -C HEAD@{1}
     cane = commit --amend --no-edit
+    #Show the most recent commit with a summary of the files it changed
+    last = log -1 --stat
+    #Undo the last commit but keep its changes staged
+    undo-commit = reset --soft HEAD~1
 
 [branch]
     autosetupmerge = true
+[fetch]
+    prune = true
+
+[pull]
+    ff = only
+
 [core]
     editor = vim
     excludesfile = ~/.gitignore
