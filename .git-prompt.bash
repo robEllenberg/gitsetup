@@ -32,9 +32,8 @@ declare -F __git_ps1 >/dev/null || return 0
 
 # shellcheck disable=SC2034  # read by __git_ps1
 GIT_PS1_SHOWDIRTYSTATE=true
-# Also flag untracked files. This scans for them on every prompt, which can be
-# slow in very large repos: turn it off for one with
-# "git config bash.showUntrackedFiles false".
+# Let __git_ps1 scan for untracked files when bash.showUntrackedFiles allows it.
+# Setup sets the global preference, and a repository can override it.
 # shellcheck disable=SC2034  # read by __git_ps1
 GIT_PS1_SHOWUNTRACKEDFILES=true
 

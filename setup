@@ -127,6 +127,23 @@ function readData(){
         BCOMPARE=$BCOMPARE_DEFAULT
     fi
 
+    if [[ $MINGW_CHECK == false ]]
+    then
+        local UNTRACKED_HINT='[Y/n]' UNTRACKED_ANSWER
+        # Keep the saved preference on reruns. Git defaults to showing the flag.
+        SHOW_UNTRACKED=true
+        if [[ $(git config --global --includes --bool --get bash.showUntrackedFiles) == false ]]
+        then
+            SHOW_UNTRACKED=false
+            UNTRACKED_HINT='[y/N]'
+        fi
+        read -r -p "Show U for untracked files in the Git prompt? $UNTRACKED_HINT " UNTRACKED_ANSWER
+        case $UNTRACKED_ANSWER in
+            [Yy]|[Yy][Ee][Ss]) SHOW_UNTRACKED=true ;;
+            [Nn]|[Nn][Oo]) SHOW_UNTRACKED=false ;;
+        esac
+    fi
+
     hline 
     echo "Your information as entered is as follows:"
     echo "Author Name         : $FULLNAME"
@@ -134,6 +151,10 @@ function readData(){
     echo "Git editor          : ${GITEDITOR:-(use \$VISUAL/\$EDITOR)}"
     echo "Install .gitignore  : $GITIGNORE_BASIC"
     echo "Use Beyond Compare  : $BCOMPARE"
+    if [[ $MINGW_CHECK == false ]]
+    then
+        echo "Show untracked files: $SHOW_UNTRACKED"
+    fi
     read -r -p 'Are these correct? [Y/n]:' DATAOK
     if [[ ${#DATAOK} == 0 ]]
     then
@@ -264,6 +285,7 @@ fi
 if [[ $MINGW_CHECK == false ]]
 then
     echo "Setting up colored bash prompt for git repositories..."
+    git config --global bash.showUntrackedFiles "$SHOW_UNTRACKED" || exit 1
     bashrc_source ".git-prompt.bash"
     bashrc_source ".git-script-extras.bash"
 fi
