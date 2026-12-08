@@ -46,7 +46,7 @@
 	ff = only
 
 [diff]
-	renames = copies
+	algorithm = histogram
 	mnemonicprefix = true
 
 [difftool]

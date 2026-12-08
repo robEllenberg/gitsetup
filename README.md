@@ -78,7 +78,8 @@ Defined in `gitconfig`:
 | `undo-commit` | `reset --soft HEAD~1` (keeps the changes staged) |
 
 Notable defaults: `fetch.prune`, `pull.ff = only` (a diverged `git pull` is
-refused; use `git pull --rebase`) and `mergetool.keepBackup = false`.
+refused; use `git pull --rebase`), `mergetool.keepBackup = false` and the
+`histogram` diff algorithm.
 
 ## Roadmap
 
