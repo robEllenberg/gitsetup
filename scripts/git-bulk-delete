@@ -1,34 +1,66 @@
-#!/usr/bin/env python
+#!/usr/bin/env bash
+# Delete all local branches matching a pattern, after confirmation.
+#
+# Usage: git bulk-delete [-f] <pattern>
+#   <pattern>  a branch name or glob, as for git for-each-ref (e.g. 'backup/*')
+#   -f         force: delete even branches that aren't fully merged (git branch -D).
+#              Without it, unmerged branches are skipped and reported.
+#
+# The currently checked-out branch is never deleted. Exit status is non-zero
+# if nothing matched, the user declined, or any deletion failed.
 
-import os
-import sys
-import subprocess as sp
-import string
+DELETE_FLAG=-d
+if [ "$1" = "-f" ]
+then
+    DELETE_FLAG=-D
+    shift
+fi
 
-def getch():
-     os.system("bash -c \"read -n 1\"")
- 
-if __name__ == '__main__':
-    search_mask = 'refs/heads/{}'.format(sys.argv[1])
-    # print "Searching for branches matching", search_mask
-    p_raw = sp.check_output(['git','for-each-ref','--format="%(refname:short)"','{}'.format(search_mask)]).split('\n')
-    p = [l.strip('\"') for l in p_raw if l]
-    if p:
-        print 'Found branches:'
-        for l in p:
-            print l
-        proceed = raw_input("Delete branches?")
-        if "y" in proceed.lower():
-            for l in p:
-                n = l.strip('\"')
-                if not n:
-                    continue
-                print n
-                if sp.call(['git','branch','-v','-D','{}'.format(n)]):
-                    sys.exit(1)
-        else:
-            print "aborted..."
-            sys.exit(1)
-    else:
-        sys.exit(1)
+if [ $# -ne 1 ] || [ -z "$1" ]
+then
+    echo "Usage: git bulk-delete [-f] <pattern>" >&2
+    exit 1
+fi
 
+CURRENT_BRANCH="$(git symbolic-ref --short -q HEAD)"
+
+BRANCHES=()
+while IFS= read -r name
+do
+    [ -z "$name" ] && continue
+    if [ "$name" = "$CURRENT_BRANCH" ]
+    then
+        echo "Skipping checked-out branch: $name" >&2
+        continue
+    fi
+    BRANCHES+=("$name")
+done < <(git for-each-ref --format='%(refname:short)' "refs/heads/$1")
+
+if [ ${#BRANCHES[@]} -eq 0 ]
+then
+    echo "No branches match '$1'" >&2
+    exit 1
+fi
+
+echo "Branches to delete:"
+printf '  %s\n' "${BRANCHES[@]}"
+read -r -p "Delete ${#BRANCHES[@]} branch(es)? [y/N] " REPLY
+case "$REPLY" in
+    [Yy]|[Yy][Ee][Ss]) ;;
+    *) echo "Aborted"; exit 1 ;;
+esac
+
+FAILED=()
+for name in "${BRANCHES[@]}"
+do
+    git branch "$DELETE_FLAG" -- "$name" || FAILED+=("$name")
+done
+
+if [ ${#FAILED[@]} -gt 0 ]
+then
+    echo >&2
+    echo "Could not delete ${#FAILED[@]} branch(es):" >&2
+    printf '  %s\n' "${FAILED[@]}" >&2
+    [ "$DELETE_FLAG" = "-d" ] && echo "(use -f to delete unmerged branches)" >&2
+    exit 1
+fi
