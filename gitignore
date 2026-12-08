@@ -56,6 +56,11 @@ cscope.out
 #QtCreator
 *.creator.user
 *.creator
-*.creator.files
-*.creator.includes
+# Qt Creator's generic project files (<name>.config, .files, ...) are generated
+# in the repo root; anchoring with / avoids hiding e.g. src/web.config
+/*.config
+/*.files
+/*.includes
+/*.cflags
+/*.cxxflags
 
