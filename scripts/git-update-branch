@@ -11,6 +11,15 @@
 
 set -u
 
+## Print the remote HEAD's full target ref if it resolves to a commit.
+# A fetch with pruning can leave the symbolic ref pointing at a deleted branch.
+function resolve_remote_base() {
+    local remote_base
+    remote_base="$(git symbolic-ref -q "refs/remotes/$1/HEAD")" || return 1
+    git rev-parse --verify --quiet "$remote_base^{commit}" >/dev/null || return 1
+    printf '%s\n' "$remote_base"
+}
+
 CURRENT_BRANCH_NAME="$(git symbolic-ref --short -q HEAD)"
 if [[ -z "$CURRENT_BRANCH_NAME" ]]
 then
@@ -30,20 +39,18 @@ if [[ -z "$NEW_BASE" ]]
 then
     REMOTE="$(git config --get "branch.$CURRENT_BRANCH_NAME.remote")"
     REMOTE=${REMOTE:-origin}
-    NEW_BASE="$(git symbolic-ref --short -q "refs/remotes/$REMOTE/HEAD")"
-    if [[ -z "$NEW_BASE" ]]
+    if ! NEW_BASE="$(resolve_remote_base "$REMOTE")"
     then
-        # origin/HEAD is only set automatically on clone; ask the remote
-        git remote set-head "$REMOTE" --auto >/dev/null 2>&1
-        NEW_BASE="$(git symbolic-ref --short -q "refs/remotes/$REMOTE/HEAD")"
-    fi
-    if [[ -z "$NEW_BASE" ]]
-    then
-        echo "Can't determine default branch of '$REMOTE'; pass a base or set update-branch.base" >&2
-        exit 1
+        # Ask the remote to populate or refresh its default branch.
+        if ! git remote set-head "$REMOTE" --auto >/dev/null 2>&1 ||
+           ! NEW_BASE="$(resolve_remote_base "$REMOTE")"
+        then
+            echo "Can't determine default branch of '$REMOTE'; pass a base or set update-branch.base" >&2
+            exit 1
+        fi
     fi
 fi
 
-echo "Rebasing $CURRENT_BRANCH_NAME onto $NEW_BASE"
+echo "Rebasing $CURRENT_BRANCH_NAME onto ${NEW_BASE#refs/remotes/}"
 git branch -f "backup/update-branch/$CURRENT_BRANCH_NAME-$(git rev-parse --short HEAD)" || exit 1
 git rebase -i "$NEW_BASE" "$@"
